@@ -2,9 +2,10 @@
 /*
 
   Broadcom B43 wireless driver
-  Joining received A-MSDUs, which the cores take apart
+  A-MSDUs: joining the received ones, which the cores take apart, and the
+  frames mac80211 may aggregate
 
-  Moved out of xmit.c; the code and its copyright are xmit.c's:
+  Moved out of xmit.c and main.c; the code and its copyright are theirs:
 
   Copyright (C) 2005 Martin Langer <martin-langer@gmx.de>
   Copyright (C) 2005 Stefano Brivio <stefano.brivio@polimi.it>
@@ -183,4 +184,30 @@ void b43_rx_amsdu_free(struct b43_wldev *dev)
 	if (dev->rx_amsdu)
 		dev_kfree_skb_any(dev->rx_amsdu);
 	dev->rx_amsdu = NULL;
+}
+
+/*
+ * Only full-size MSDUs go into an A-MSDU: with a OnePlus Nord 2 two rooms
+ * away, aggregating everything took its uplink from 121 to 85 Mbit/s (the
+ * TCP ACKs we send it wait for a partner), aggregating MSDUs of 1000
+ * bytes and more kept it (125) and its downlink (172 against 173).
+ *
+ * And only onto a frame of the fast transmit path: that one has the room for
+ * the CCMP header already, and mac80211 places the subframe header behind
+ * it. A frame of the slow path gets its CCMP header when it is dequeued, so
+ * its subframe header would end up 8 bytes too far back. Both are in one
+ * queue when a station dozes and wakes up, as the fast path is off while it
+ * sleeps.
+ *
+ * The fast transmit path check is a workaround: the proper place for it is
+ * mac80211 (ieee80211_amsdu_aggregate()); it stays in the driver until it is
+ * there.
+ */
+bool b43_op_can_aggregate_in_amsdu(struct ieee80211_hw *hw,
+				   struct sk_buff *head,
+				   struct sk_buff *skb)
+{
+	return skb->len >= 1000 &&
+	       IEEE80211_SKB_CB(head)->control.flags &
+	       IEEE80211_TX_CTRL_FAST_XMIT;
 }
