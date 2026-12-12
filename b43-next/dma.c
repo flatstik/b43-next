@@ -1893,7 +1893,8 @@ static void b43_ampdu_bar_try(struct ieee80211_vif *vif, u8 *ra, u8 tid,
 			ssn = b->pend[i];
 	if (!ieee80211_sn_less(b->hole, ssn))
 		return;
-	ieee80211_send_bar(vif, ra, tid, ssn);
+	/* The BAR carries a Starting Sequence Control field: SN << 4 */
+	ieee80211_send_bar(vif, ra, tid, IEEE80211_SN_TO_SEQ(ssn));
 	if (ssn == b->target)
 		b->owed = false;
 	else
