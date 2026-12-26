@@ -7,6 +7,7 @@
  */
 #include "phy_ht.c"
 #include "ht_trace.h"
+#include "ps.h"
 
 static struct ieee80211_channel chan = {
 	.band = NL80211_BAND_2GHZ,

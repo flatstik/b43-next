@@ -44,6 +44,7 @@
 #include "phy_ht.h"
 #include "dma.h"
 #include "pio.h"
+#include "ps.h"
 #include <linux/bitfield.h>
 #include <linux/ktime.h>
 #include <linux/unaligned.h>
